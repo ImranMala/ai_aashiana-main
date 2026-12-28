@@ -1,0 +1,207 @@
+/* =====================================================
+   AASHIANA — CLEARABLE SEARCH INPUT
+   Matches the hero search panel (brown / charcoal / white).
+   Works with ClearableInput.tsx — same class names.
+   Tweak via CSS variables on .clearable (or any parent):
+     --clearable-radius   corner radius   (default: pill)
+     --clearable-height   input height    (default: 50px)
+     --clearable-pad-x    text padding    (default: 18px)
+===================================================== */
+
+/* ================= WRAPPER ================= */
+
+.clearable {
+  --clr-brown: #96704c;
+  --clr-brown-dark: #765536;
+  --clr-brown-light: #c3a17d;
+  --clr-ink: #171614;
+  --clr-line: #e3d9cc;
+  --clr-radius: var(--clearable-radius, 999px);
+  --clr-height: var(--clearable-height, 50px);
+  --clr-pad-x: var(--clearable-pad-x, 18px);
+  --clr-font: 15px;
+  --clr-ease: cubic-bezier(.22, 1, .36, 1);
+
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+/* ================= INPUT ================= */
+
+.clearable .clearable__input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: var(--clr-height);
+  padding: 0 calc(var(--clr-pad-x) + 34px) 0 var(--clr-pad-x);   /* room for the clear button */
+  border: 1.5px solid var(--clr-line);
+  border-radius: var(--clr-radius);
+  background: #fff;
+  color: var(--clr-ink);
+  font: 400 var(--clr-font) / 1.2 "Roboto", sans-serif;
+  text-overflow: ellipsis;
+  transition: border-color .2s ease, box-shadow .25s ease, background .2s ease;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.clearable .clearable__input::placeholder {
+  color: #8f877d;
+  opacity: 1;
+}
+
+.clearable .clearable__input:hover {
+  border-color: var(--clr-brown-light);
+}
+
+.clearable .clearable__input:focus {
+  border-color: var(--clr-brown);
+  outline: 0;
+  box-shadow: 0 0 0 4px rgba(150, 112, 76, .18);
+}
+
+/* hide the browser's own clear/search icons — we draw ours */
+.clearable .clearable__input::-webkit-search-cancel-button,
+.clearable .clearable__input::-webkit-search-decoration,
+.clearable .clearable__input::-ms-clear {
+  display: none;
+  -webkit-appearance: none;
+}
+
+.clearable .clearable__input:disabled {
+  background: #f4f0ea;
+  color: #9a9288;
+  cursor: not-allowed;
+}
+
+/* ================= CLEAR BUTTON ================= */
+
+.clearable__btn {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(150, 112, 76, .13);
+  color: var(--clr-brown-dark, #765536);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background .2s ease, color .2s ease, transform .3s var(--clr-ease, ease);
+  animation: clearablePop .35s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+/* larger invisible tap area for fingers */
+.clearable__btn::before {
+  position: absolute;
+  inset: -8px;
+  content: "";
+}
+
+.clearable__btn svg {
+  display: block;
+  transition: transform .35s cubic-bezier(.22, 1, .36, 1);
+}
+
+.clearable__btn:hover {
+  background: #96704c;
+  color: #fff;
+}
+
+.clearable__btn:hover svg {
+  transform: rotate(90deg);
+}
+
+.clearable__btn:active {
+  transform: translateY(-50%) scale(.9);
+}
+
+.clearable__btn:focus-visible {
+  outline: 2px solid #96704c;
+  outline-offset: 2px;
+}
+
+/* ================= GHOST TEXT (the blur-away on clear) ================= */
+
+.clearable__ghost {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--clr-pad-x) + 1.5px);
+  z-index: 1;
+  max-width: calc(100% - var(--clr-pad-x) - 56px);
+  overflow: hidden;
+  color: var(--clr-ink);
+  font: 400 var(--clr-font) / 1.2 "Roboto", sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  transform-origin: left center;
+  animation: clearableGhost .5s cubic-bezier(.4, 0, .2, 1) forwards;
+}
+
+/* ================= ANIMATIONS ================= */
+
+@keyframes clearablePop {
+  from { opacity: 0; transform: translateY(-50%) scale(.5); }
+  to   { opacity: 1; transform: translateY(-50%) scale(1); }
+}
+
+@keyframes clearableGhost {
+  0% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(-50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(-62%) scale(.96);
+  }
+}
+
+/* ================= MOBILE ================= */
+
+@media (max-width: 560px) {
+
+  .clearable {
+    --clr-height: var(--clearable-height, 48px);
+    --clr-font: 16px;               /* 16px stops iOS zooming on focus */
+  }
+
+  .clearable__btn {
+    right: 8px;
+    width: 32px;
+    height: 32px;
+  }
+}
+
+@media (max-width: 350px) {
+
+  .clearable {
+    --clr-pad-x: var(--clearable-pad-x, 14px);
+  }
+}
+
+/* ================= ACCESSIBILITY ================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .clearable__ghost {
+    display: none;
+  }
+
+  .clearable__btn,
+  .clearable__btn svg,
+  .clearable .clearable__input {
+    animation: none;
+    transition: none;
+  }
+}

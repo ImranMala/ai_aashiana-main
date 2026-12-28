@@ -1,0 +1,221 @@
+
+"use client";
+
+import { motion } from "framer-motion";
+
+export interface Series {
+  name: string;
+  values: number[];
+  color: string;
+  dashed?: boolean;
+}
+
+/** Accessible animated SVG line chart with an optional shaded band. */
+export function LineChart({
+  labels,
+  series,
+  band,
+  format,
+  height = 240,
+}: {
+  labels: string[];
+  series: Series[];
+  band?: [number[], number[]];
+  format: (v: number) => string;
+  height?: number;
+}) {
+  const W = 560;
+  const padL = 14;
+  const padR = 14;
+  const padT = 20;
+  const padB = 34;
+
+  const all = [
+    ...series.flatMap((s) => s.values),
+    ...(band ? [...band[0], ...band[1]] : []),
+  ];
+
+  const min = Math.min(...all) * 0.96;
+  const max = Math.max(...all) * 1.04;
+
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+
+  const x = (i: number) =>
+    r1(
+      padL +
+        (i * (W - padL - padR)) /
+          Math.max(1, labels.length - 1)
+    );
+
+  const y = (v: number) =>
+    r1(
+      padT +
+        (1 - (v - min) / (max - min || 1)) *
+          (height - padT - padB)
+    );
+
+  const path = (vals: number[]) =>
+    vals
+      .map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`)
+      .join(" ");
+
+  const bandPath = band
+    ? `${path(band[1])} ${band[0]
+        .map(
+          (_, i) =>
+            `L${x(band[0].length - 1 - i)},${y(
+              band[0][band[0].length - 1 - i]
+            )}`
+        )
+        .join(" ")} Z`
+    : "";
+
+  return (
+    <figure className="chart">
+      <svg
+        viewBox={`0 0 ${W} ${height}`}
+        role="img"
+        aria-label={`Line chart: ${series.map((s) => s.name).join(", ")}`}
+        preserveAspectRatio="xMidYMid meet"
+      >
+        <defs>
+          <linearGradient id="chart-band-gradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#A87950" stopOpacity="0.20" />
+            <stop offset="100%" stopColor="#A87950" stopOpacity="0.035" />
+          </linearGradient>
+        </defs>
+
+        {/* Horizontal grid lines and axis labels */}
+        {[0, 0.5, 1].map((t) => {
+          const v = min + (max - min) * t;
+
+          return (
+            <g key={t}>
+              <line
+                x1={padL}
+                x2={W - padR}
+                y1={y(v)}
+                y2={y(v)}
+                className="chart__grid"
+              />
+
+              <text
+                x={padL}
+                y={y(v) - 5}
+                className="chart__axis"
+              >
+                {format(v)}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Shaded range */}
+        {band && (
+          <motion.path
+            d={bandPath}
+            fill="url(#chart-band-gradient)"
+            stroke="none"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.8 }}
+            className="chart__band"
+          />
+        )}
+
+        {/* Data series */}
+        {series.map((s) => (
+          <g key={s.name}>
+            {s.dashed ? (
+              <motion.path
+                d={path(s.values)}
+                fill="none"
+                stroke={s.color}
+                strokeWidth={3}
+                strokeDasharray="7 6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.9 }}
+              />
+            ) : (
+              <motion.path
+                d={path(s.values)}
+                fill="none"
+                stroke={s.color}
+                strokeWidth={3}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{
+                  duration: 1.2,
+                  ease: "easeInOut",
+                }}
+              />
+            )}
+
+            {/* Data points */}
+            {s.values.map((v, i) => (
+              <motion.circle
+                key={i}
+                cx={x(i)}
+                cy={y(v)}
+                r={4}
+                fill={s.color}
+                stroke="#ffffff"
+                strokeWidth={2}
+                initial={{ opacity: 0, scale: 0 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{
+                  delay: 0.35 + i * 0.12,
+                  duration: 0.3,
+                  ease: "easeOut",
+                }}
+                style={{
+                  transformBox: "fill-box",
+                  transformOrigin: "center",
+                }}
+              />
+            ))}
+          </g>
+        ))}
+
+        {/* X-axis labels */}
+        {labels.map((l, i) => (
+          <text
+            key={`${l}-${i}`}
+            x={x(i)}
+            y={height - 8}
+            textAnchor="middle"
+            className="chart__axis"
+          >
+            {l}
+          </text>
+        ))}
+      </svg>
+
+      {/* Chart legend */}
+      <figcaption className="chart__legend">
+        {series.map((s) => (
+          <span key={s.name}>
+            <i
+              style={{
+                background: s.color,
+              }}
+            />
+            {s.name}
+          </span>
+        ))}
+
+        {band && (
+          <span>
+            <i className="chart__swatch" />
+            Range
+          </span>
+        )}
+      </figcaption>
+    </figure>
+  );
+}

@@ -1,0 +1,322 @@
+
+"use client";
+
+import Image from "next/image";
+import { useState, type FormEvent } from "react";
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion";
+import { useRouter } from "next/navigation";
+import { SlidersHorizontal } from "lucide-react";
+
+import { AREA_NAMES } from "@/data/areas";
+import { Select, Input } from "@/components/forms/Field";
+import { Button } from "@/components/ui/Button";
+import { Segmented } from "@/components/forms/Segmented";
+import { ClearableInput } from "@/components/forms/ClearableInput";
+import { TextReveal } from "@/components/motion/TextReveal";
+
+type Mode = "smart" | "filter";
+
+const EXAMPLE =
+  "3 bedroom apartment in Gulshan under 3 crore for buying";
+
+export function Hero() {
+  const router = useRouter();
+  const reduce = useReducedMotion();
+  const { scrollY } = useScroll();
+
+  const layerY = useTransform(
+    scrollY,
+    [0, 700],
+    [0, reduce ? 0 : 126]
+  );
+
+  const [mode, setMode] = useState<Mode>("smart");
+  const [sentence, setSentence] = useState("");
+
+  const [q, setQ] = useState({
+    area: "",
+    type: "",
+    mode: "Buy",
+    max: "",
+  });
+
+  // Smart Search
+  const submitSmart = (e: FormEvent) => {
+    e.preventDefault();
+
+    const text = sentence.trim();
+
+    router.push(
+      text
+        ? `/search?view=smart&q=${encodeURIComponent(text)}`
+        : "/search?view=smart"
+    );
+  };
+
+  // Filter Search
+  const submitFilter = (e: FormEvent) => {
+    e.preventDefault();
+
+    const p = new URLSearchParams({ view: "filter" });
+
+    Object.entries(q).forEach(([k, v]) => {
+      if (v && v !== "Any") {
+        p.set(k, v);
+      }
+    });
+
+    router.push(`/search?${p.toString()}`);
+  };
+
+  // Fill filter fields using example
+  const fillFilterExample = () => {
+    const gulshanArea =
+      AREA_NAMES.find((area) =>
+        area.toLowerCase().includes("gulshan")
+      ) || "Gulshan-e-Iqbal";
+
+    setQ({
+      area: gulshanArea,
+      type: "Apartment",
+      mode: "Buy",
+      max: "30000000",
+    });
+  };
+
+  return (
+    <section className="hero">
+
+      {/* Background Image */}
+      <motion.div
+        className="hero__layer"
+        style={{ y: layerY }}
+      >
+        <Image
+          src="/images/karachi-skyline-hero.webp"
+          alt="Karachi coastline and skyline at sunset"
+          fill
+          priority
+          sizes="100vw"
+        />
+      </motion.div>
+
+      <div className="hero__veil" />
+
+      {/* Hero Content */}
+      <motion.div
+        className="wrap hero__content"
+        initial="hidden"
+        animate="show"
+        variants={{
+          hidden: {},
+          show: {
+            transition: {
+              staggerChildren: 0.12,
+              delayChildren: 0.1,
+            },
+          },
+        }}
+      >
+
+        {/* Hero Heading */}
+        <motion.div
+          className="hero__heading"
+          variants={{
+            hidden: {
+              opacity: 0,
+              y: 25,
+            },
+            show: {
+              opacity: 1,
+              y: 0,
+              transition: {
+                duration: 0.8,
+              },
+            },
+          }}
+        >
+          <h1>
+            <TextReveal
+              text="Know what a home is truly worth."
+              delay={0.1}
+            />
+          </h1>
+
+          <p>
+            Check asking prices, score locations and discover
+            the future of Karachi neighbourhoods.
+          </p>
+        </motion.div>
+
+        {/* Search Panel */}
+        <motion.div
+          className="search-panel"
+          variants={{
+            hidden: {
+              opacity: 0,
+              y: 28,
+            },
+            show: {
+              opacity: 1,
+              y: 0,
+              transition: {
+                duration: 0.7,
+              },
+            },
+          }}
+        >
+
+          {/* Search Mode Switch */}
+          <Segmented<Mode>
+            label="Search mode"
+            value={mode}
+            onChange={setMode}
+            options={[
+              {
+                value: "smart",
+                label: "Smart Search",
+              },
+              {
+                value: "filter",
+                label: "Filter Search",
+                icon: (
+                  <SlidersHorizontal
+                    size={15}
+                    aria-hidden="true"
+                  />
+                ),
+              },
+            ]}
+          />
+
+          {/* SMART SEARCH */}
+          {mode === "smart" ? (
+            <form
+              className="search-panel__smart"
+              onSubmit={submitSmart}
+              aria-label="Smart search"
+            >
+              <div className="search-panel__row">
+
+                <label
+                  className="sr-only"
+                  htmlFor="hero-query"
+                >
+                  Describe the property you are looking for
+                </label>
+
+                <ClearableInput
+                  id="hero-query"
+                  value={sentence}
+                  onValueChange={setSentence}
+                  clearLabel="Clear search"
+                  placeholder="Describe the property you are looking for..."
+                  autoComplete="off"
+                />
+
+                {/* Search Button - No Icon */}
+                <Button variant="accent">
+                  Search
+                </Button>
+
+              </div>
+
+              {/* Smart Search Example */}
+              <p className="search-panel__example">
+                Example:{" "}
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => setSentence(EXAMPLE)}
+                >
+                  {EXAMPLE}
+                </button>
+              </p>
+            </form>
+          ) : (
+
+            /* FILTER SEARCH */
+            <form
+              className="search-bar"
+              onSubmit={submitFilter}
+              aria-label="Filter search"
+            >
+
+              <Select
+                label="Location"
+                value={q.area || "Any area"}
+                onChange={(e) =>
+                  setQ({
+                    ...q,
+                    area:
+                      e.target.value === "Any area"
+                        ? ""
+                        : e.target.value,
+                  })
+                }
+                options={["Any area", ...AREA_NAMES]}
+              />
+
+              <Select
+                label="Property type"
+                value={q.type || "Any"}
+                onChange={(e) =>
+                  setQ({
+                    ...q,
+                    type:
+                      e.target.value === "Any"
+                        ? ""
+                        : e.target.value,
+                  })
+                }
+                options={[
+                  "Any",
+                  "House",
+                  "Apartment",
+                  "Plot",
+                ]}
+              />
+
+              <Select
+                label="Buy / Rent"
+                value={q.mode}
+                onChange={(e) =>
+                  setQ({
+                    ...q,
+                    mode: e.target.value,
+                  })
+                }
+                options={["Buy", "Rent"]}
+              />
+
+              <Input
+                label="Max budget (PKR)"
+                inputMode="numeric"
+                placeholder="e.g. 50000000"
+                value={q.max}
+                onChange={(e) =>
+                  setQ({
+                    ...q,
+                    max: e.target.value.replace(/\D/g, ""),
+                  })
+                }
+              />
+
+              {/* Search Button - No Icon */}
+              <Button variant="accent">
+                Search
+              </Button>
+
+            </form>
+          )}
+
+        </motion.div>
+      </motion.div>
+    </section>
+  );
+}
